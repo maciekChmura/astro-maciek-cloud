@@ -7,9 +7,11 @@ import { SITE } from "@consts";
 type Props = {
   title: string;
   description: string;
+  /** Sheet number shown in the header and footer title block, e.g. "02". */
+  sheet?: string;
 };
 
-const { title, description } = Astro.props;
+const { title, description, sheet = "01" } = Astro.props;
 ---
 
 <!doctype html>
@@ -18,10 +20,10 @@ const { title, description } = Astro.props;
     <Head title={`${title} | ${SITE.NAME}`} description={description} />
   </head>
   <body>
-    <Header />
+    <Header sheet={sheet} />
     <main>
       <slot />
     </main>
-    <Footer />
+    <Footer sheet={sheet} />
   </body>
 </html>

@@ -31,14 +31,17 @@ export const PROJECTS: Metadata = {
 export const SOCIALS: Socials = [
   { 
     NAME: "twitter-x",
+    LABEL: "X",
     HREF: "https://x.com/maciekChmura",
   },
   { 
     NAME: "github",
+    LABEL: "GitHub",
     HREF: "https://github.com/maciekChmura"
   },
   { 
     NAME: "linkedin",
+    LABEL: "LinkedIn",
     HREF: "https://www.linkedin.com/in/maciekchmura/",
   }
 ];

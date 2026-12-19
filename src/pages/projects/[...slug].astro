@@ -2,66 +2,51 @@
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import PageLayout from "@layouts/PageLayout.astro";
 import Container from "@components/Container.astro";
-import FormattedDate from "@components/FormattedDate.astro";
-import { readingTime } from "@lib/utils";
 import BackToPrev from "@components/BackToPrev.astro";
-import Link from "@components/Link.astro";
+import { monoMonth, projectCodes } from "@lib/utils";
 
 export async function getStaticPaths() {
   const projects = (await getCollection("projects"))
     .filter(post => !post.data.draft)
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  const codes = projectCodes(projects);
   return projects.map((project) => ({
     params: { slug: project.id },
-    props: project,
+    props: { project, code: codes.get(project.id) ?? "" },
   }));
 }
-type Props = CollectionEntry<"projects">;
+type Props = { project: CollectionEntry<"projects">; code: string };
 
-const project = Astro.props;
+const { project, code } = Astro.props;
 const { Content } = await render(project);
+const links = [
+  project.data.demoURL && { label: "Demo", href: project.data.demoURL },
+  project.data.repoURL && { label: "Repository", href: project.data.repoURL },
+].filter(Boolean) as { label: string; href: string }[];
 ---
 
-<PageLayout title={project.data.title} description={project.data.description}>
+<PageLayout title={project.data.title} description={project.data.description} sheet="03">
   <Container>
-    <div class="animate">
-      <BackToPrev href="/projects">
-        Back to projects
-      </BackToPrev>
-    </div>
-    <div class="space-y-1 my-10">
-      <div class="animate flex items-center gap-1.5">
-        <div class="font-base text-sm">
-          <FormattedDate date={project.data.date} />
-        </div>
-        &bull;
-        <div class="font-base text-sm">
-          {readingTime(project.body ?? "")}
-        </div>
-      </div>
-      <div class="animate text-2xl font-semibold text-black dark:text-white">
+    <div class="animate pb-12 pt-16">
+      <BackToPrev href="/projects">Back to projects</BackToPrev>
+      <div class="label mt-10">{code} · {monoMonth(project.data.date)}</div>
+      <h1 class="mt-4 font-display text-[clamp(48px,7vw,96px)] font-medium leading-[0.95] tracking-[-0.04em]">
         {project.data.title}
-      </div>
-      {(project.data.demoURL || project.data.repoURL) && (
-        <nav class="animate flex gap-1">
-          {project.data.demoURL && (
-            <Link href={project.data.demoURL} external>
-              demo
-            </Link>
-          )}
-          {project.data.demoURL && project.data.repoURL && (
-            <span>/</span>
-          )}
-          {project.data.repoURL && (
-            <Link href={project.data.repoURL} external>
-              repo
-            </Link>
-          )}
-        </nav>
-      )}
+      </h1>
+      <p class="mt-6 max-w-[640px] text-[19px] text-ink-soft">{project.data.description}</p>
     </div>
-    <article class="animate">
-      <Content />
-    </article>
+    <div class="animate flex flex-wrap gap-x-12 gap-y-6 border-t border-ink pb-20 pt-10">
+      <dl class="flex flex-[0_0_200px] flex-col gap-4">
+        {project.data.status && (
+          <div><dt class="label">Status</dt><dd class="mt-1 font-mono text-[13px] text-accent">{project.data.status}</dd></div>
+        )}
+        {links.map(link => (
+          <div><dt class="label">{link.label}</dt><dd class="mt-1"><a href={link.href} target="_blank" rel="noopener" class="break-all font-mono text-[13px] text-accent hover:underline">{link.href.replace(/^https?:\/\//, "")}</a></dd></div>
+        ))}
+      </dl>
+      <article class="drawing-prose min-w-0 flex-[1_1_560px] lg:max-w-[720px]">
+        <Content />
+      </article>
+    </div>
   </Container>
 </PageLayout>

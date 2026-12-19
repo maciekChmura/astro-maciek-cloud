@@ -1,33 +1,40 @@
 ---
 import Container from "@components/Container.astro";
-import Link from "@components/Link.astro";
 import { SITE } from "@consts";
+
+type Props = { sheet: string };
+const { sheet } = Astro.props;
+
+const nav = [
+  { num: "01", label: "Work", href: "/work" },
+  { num: "02", label: "Projects", href: "/projects" },
+  { num: "03", label: "Writing", href: "/blog" },
+  { num: "04", label: "Contact", href: "#contact" },
+];
+
+const path = Astro.url.pathname;
+const isCurrent = (href: string) => href.startsWith("/") && path.startsWith(href);
 ---
 
 <header>
   <Container>
-    <div class="flex flex-wrap gap-y-2 justify-between">
-      <Link href="/" underline={false}>
-        <div class="font-semibold">
+    <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-b border-ink py-7">
+      <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <a href="/" class="font-display text-[19px] font-semibold tracking-tight hover:text-accent">
           {SITE.NAME}
-        </div>
-      </Link>
-      <nav class="flex gap-1">
-        <Link href="/blog">
-          blog
-        </Link>
-        <span>
-          {`/`}
-        </span>
-        <Link href="/work">
-          work
-        </Link>
-        <span>
-          {`/`}
-        </span>
-        <Link href="/projects">
-          projects
-        </Link>
+        </a>
+        <span class="label hidden sm:inline">Dwg. {sheet} — Personal site</span>
+      </div>
+      <nav aria-label="Main" class="flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs sm:gap-x-7 sm:text-[13px]">
+        {nav.map((item) => (
+          <a
+            href={item.href}
+            aria-current={isCurrent(item.href) ? "page" : undefined}
+            class="hover:text-accent aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:underline-offset-[6px]"
+          >
+            <span class="text-accent">{item.num}</span> {item.label}
+          </a>
+        ))}
       </nav>
     </div>
   </Container>

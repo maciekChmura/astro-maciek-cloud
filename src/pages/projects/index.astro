@@ -2,29 +2,21 @@
 import { getCollection } from "astro:content";
 import PageLayout from "@layouts/PageLayout.astro";
 import Container from "@components/Container.astro";
-import ArrowCard from "@components/ArrowCard.astro";
+import PageTitle from "@components/PageTitle.astro";
+import ProjectCard from "@components/ProjectCard.astro";
+import { projectCodes } from "@lib/utils";
 import { PROJECTS } from "@consts";
 
-const projects = (await getCollection("projects"))
-  .filter(project => !project.data.draft)
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const all = (await getCollection("projects")).filter(project => !project.data.draft);
+const codes = projectCodes(all);
+const projects = [...all].sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 ---
 
-<PageLayout title={PROJECTS.TITLE} description={PROJECTS.DESCRIPTION}>
+<PageLayout title={PROJECTS.TITLE} description={PROJECTS.DESCRIPTION} sheet="03">
   <Container>
-    <div class="space-y-10">
-      <div class="animate font-semibold text-black dark:text-white">
-        Projects
-      </div>
-      <ul class="animate flex flex-col gap-4">
-        {
-          projects.map((project) => (
-            <li>
-              <ArrowCard entry={project}/>
-            </li>
-          ))
-        }
-      </ul>
+    <PageTitle caption="Sheet 03 — Projects" title="Projects" lead={PROJECTS.DESCRIPTION} />
+    <div class="animate flex flex-wrap gap-6 border-t border-ink pb-16 pt-10">
+      {projects.map(project => <ProjectCard entry={project} code={codes.get(project.id) ?? ""} />)}
     </div>
   </Container>
 </PageLayout>

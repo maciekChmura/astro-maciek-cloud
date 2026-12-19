@@ -1,5 +1,9 @@
 import defaultTheme from "tailwindcss/defaultTheme";
 
+// Colors come from CSS variables in src/styles/global.css, so light and dark
+// themes swap in one place.
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["class"],
@@ -8,9 +12,22 @@ export default {
   ],
   theme: {
     extend: {
+      colors: {
+        paper: v("paper"),
+        raised: v("raised"),
+        ink: v("ink"),
+        "ink-soft": v("ink-soft"),
+        muted: v("muted"),
+        hairline: v("hairline"),
+        accent: v("accent"),
+      },
       fontFamily: {
         sans: ["Inter", ...defaultTheme.fontFamily.sans],
-        serif: ["Lora", ...defaultTheme.fontFamily.serif],
+        display: ["Space Grotesk", ...defaultTheme.fontFamily.sans],
+        mono: ["JetBrains Mono", ...defaultTheme.fontFamily.mono],
+      },
+      maxWidth: {
+        sheet: "1200px",
       },
     },
   },

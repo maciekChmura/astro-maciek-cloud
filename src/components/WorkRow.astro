@@ -1,0 +1,22 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { render } from "astro:content";
+import { monoRange } from "@lib/utils";
+
+type Props = { entry: CollectionEntry<"work"> };
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<div class="flex flex-wrap gap-x-8 gap-y-2 border-b border-hairline py-[22px]">
+  <div class="flex-[0_0_180px] pt-1 font-mono text-[13px] text-muted">
+    {monoRange(entry.data.dateStart, entry.data.dateEnd)}
+  </div>
+  <div class="flex-[0_0_210px]">
+    <div class="font-display text-[21px] font-medium tracking-[-0.01em]">{entry.data.company}</div>
+    <div class="text-sm text-muted">{entry.data.role}</div>
+  </div>
+  <div class="flex-[1_1_260px] text-[15px] text-ink-soft [&_p]:m-0">
+    <Content />
+  </div>
+</div>

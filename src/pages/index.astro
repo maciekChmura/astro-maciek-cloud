@@ -1,147 +1,76 @@
 ---
-import { getCollection, render } from "astro:content";
+import { getCollection } from "astro:content";
 import Container from "@components/Container.astro";
 import PageLayout from "@layouts/PageLayout.astro";
-import ArrowCard from "@components/ArrowCard.astro";
-import Link from "@components/Link.astro";
-import { dateRange } from "@lib/utils";
-import { SITE, HOME, SOCIALS } from "@consts";
+import Section from "@components/Section.astro";
+import WorkRow from "@components/WorkRow.astro";
+import ProjectCard from "@components/ProjectCard.astro";
+import PostRow from "@components/PostRow.astro";
+import DimensionLine from "@components/DimensionLine.astro";
+import { projectCodes } from "@lib/utils";
+import { SITE, HOME } from "@consts";
 
 const blog = (await getCollection("blog"))
   .filter(post => !post.data.draft)
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
-  .slice(0,SITE.NUM_POSTS_ON_HOMEPAGE);
+  .slice(0, SITE.NUM_POSTS_ON_HOMEPAGE);
 
-const projects = (await getCollection("projects"))
-  .filter(project => !project.data.draft)
+const allProjects = (await getCollection("projects")).filter(project => !project.data.draft);
+const codes = projectCodes(allProjects);
+const projects = [...allProjects]
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
-  .slice(0,SITE.NUM_PROJECTS_ON_HOMEPAGE);
+  .slice(0, SITE.NUM_PROJECTS_ON_HOMEPAGE);
 
-const allwork = (await getCollection("work"))
-  .sort((a, b) => new Date(b.data.dateStart).valueOf() - new Date(a.data.dateStart).valueOf())
-  .slice(0,SITE.NUM_WORKS_ON_HOMEPAGE);
-
-const work = await Promise.all(
-  allwork.map(async (item) => {
-    const { Content } = await render(item);
-    return { ...item, Content };
-  })
-);
-
+const work = (await getCollection("work"))
+  .sort((a, b) => b.data.dateStart.valueOf() - a.data.dateStart.valueOf())
+  .slice(0, SITE.NUM_WORKS_ON_HOMEPAGE);
 ---
 
-<PageLayout title={HOME.TITLE} description={HOME.DESCRIPTION}>
+<PageLayout title={HOME.TITLE} description={HOME.DESCRIPTION} sheet="01">
   <Container>
-    <h4 class="animate font-semibold text-black dark:text-white">
-      Hi, I'm Maciek Chmura <span class="text-xl">👋</span>
-    </h4>
-    <div class="space-y-16">
-      <section>
-        <article class="space-y-4">
-          <p class="animate">
-            I'm a software developer who likes to build and ship stuff on the internet. A long time ago, I was an architect. It didn't work out. I couldn't build what I wanted. Since 2016, I've been building with code and haven't stopped since.
-            <!--<Link href="https://github.com/markhorn-dev/astro-sphere" aria-label="Astro Sphere on Github" external>-->
-            <!--  Astro Sphere-->
-            <!--</Link>.-->
+    <section class="pb-[72px] pt-[88px]">
+      <div class="animate label flex flex-wrap justify-between gap-2">
+        <span>Elevation A — Portrait of a developer</span>
+        <span>Scale 1:1 · Rev. {new Date().getFullYear()}</span>
+      </div>
+      <h1 class="animate mb-9 mt-7 font-display text-[clamp(56px,10vw,148px)] font-medium leading-[0.92] tracking-[-0.045em]">
+        Maciek Chmura
+      </h1>
+      <div class="animate">
+        <DimensionLine />
+      </div>
+      <div class="animate mt-16 flex flex-wrap gap-x-16 gap-y-8">
+        <p class="m-0 flex-[1_1_440px] font-display text-[clamp(24px,2.4vw,32px)] leading-[1.22] tracking-[-0.015em]">
+          I'm a software developer who likes to build and ship stuff on the internet.
+        </p>
+        <div class="flex flex-[1_1_380px] flex-col gap-4 text-[17px] text-ink-soft">
+          <p class="m-0">
+            A long time ago, I was an architect. It didn't work out. I couldn't build what I wanted.
+            Since 2016, I've been building with code and haven't stopped since.
           </p>
-          <p class="animate">
-            Fast-forward to today, and I’ve had the privilege of building software for both small startups and large corporations. I work with web technologies, handling everything from creating small proof-of-concept apps to migrating legacy frontend codebases to modern technologies.
+          <p class="m-0">
+            Fast-forward to today, and I've had the privilege of building software for both small startups
+            and large corporations — from small proof-of-concept apps to migrating legacy frontend codebases
+            to modern technologies.
           </p>
-
-        </article>
-      </section>
-
-      <section class="animate space-y-6">
-        <div class="flex flex-wrap gap-y-2 items-center justify-between">
-          <h5 class="font-semibold text-black dark:text-white">
-            Latest posts
-          </h5>
-          <Link href="/blog">
-            See all posts
-          </Link>
         </div>
-        <ul class="flex flex-col gap-4">
-          {blog.map(post => (
-            <li>
-              <ArrowCard entry={post} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      </div>
+    </section>
 
-      <section class="animate space-y-6">
-        <div class="flex flex-wrap gap-y-2 items-center justify-between">
-          <h5 class="font-semibold text-black dark:text-white">
-            Work Experience
-          </h5>
-          <Link href="/work">
-            See all work
-          </Link>
-        </div>
-        <ul class="flex flex-col space-y-4">
-          {work.map(entry => (
-            <li>
-              <div class="text-sm opacity-75">
-                {dateRange(entry.data.dateStart, entry.data.dateEnd)}
-              </div>
-              <div class="font-semibold text-black dark:text-white">
-                {entry.data.company}
-              </div>
-              <div class="text-sm opacity-75">
-                {entry.data.role}
-              </div>
-              <article>
-                <entry.Content />
-              </article>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <Section num="01" title="Work" id="work" link={{ href: "/work", label: "All work" }}>
+      {work.map(entry => <WorkRow entry={entry} />)}
+    </Section>
 
-      <section class="animate space-y-6">
-        <div class="flex flex-wrap gap-y-2 items-center justify-between">
-          <h5 class="font-semibold text-black dark:text-white">
-            Recent projects
-          </h5>
-          <Link href="/projects">
-            See all projects
-          </Link>
-        </div>
-        <ul class="flex flex-col gap-4">
-          {projects.map(project => (
-            <li>
-              <ArrowCard entry={project} />
-            </li>
-          ))}
-        </ul>
-      </section>
+    <Section num="02" title="Projects" id="projects" link={{ href: "/projects", label: "All projects" }}>
+      <div class="flex flex-wrap gap-6">
+        {projects.map(project => <ProjectCard entry={project} code={codes.get(project.id) ?? ""} />)}
+      </div>
+    </Section>
 
-      <section class="animate space-y-4">
-        <h5 class="font-semibold text-black dark:text-white">
-          Let's Connect
-        </h5>
-        <article>
-          <p>
-            If you want to get in touch with me about something or just to say hi,
-            reach out on social media or send me an email.
-          </p>
-        </article>
-        <ul class="flex flex-wrap gap-2">
-          {SOCIALS.map(SOCIAL => (
-            <li class="flex gap-x-2 text-nowrap">
-              <Link href={SOCIAL.HREF} external aria-label={`${SITE.NAME} on ${SOCIAL.NAME}`}>
-                {SOCIAL.NAME}
-              </Link>
-              {"/"}
-            </li>
-          ))}
-          <li class="line-clamp-1">
-            <Link href={`mailto:${SITE.EMAIL}`} aria-label={`Email ${SITE.NAME}`}>
-              {SITE.EMAIL}
-            </Link>
-          </li>
-        </ul>
-      </section>
-    </div>
+    <Section num="03" title="Writing" id="writing" link={{ href: "/blog", label: "All posts" }}>
+      <div class="border-t border-hairline">
+        {blog.map(post => <PostRow entry={post} />)}
+      </div>
+    </Section>
   </Container>
 </PageLayout>

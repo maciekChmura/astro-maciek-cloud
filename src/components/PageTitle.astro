@@ -1,0 +1,12 @@
+---
+// Title block for inner pages: a mono caption, a large heading and a lead line.
+type Props = { caption: string; title: string; lead?: string };
+const { caption, title, lead } = Astro.props;
+---
+
+<div class="animate pb-14 pt-20">
+  <div class="label">{caption}</div>
+  <h1 class="mt-5 font-display text-[clamp(48px,7vw,96px)] font-medium leading-[0.95] tracking-[-0.04em]">{title}</h1>
+  {lead && <p class="mt-6 max-w-[620px] text-[17px] text-ink-soft">{lead}</p>}
+  <slot />
+</div>

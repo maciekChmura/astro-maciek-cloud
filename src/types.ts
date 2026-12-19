@@ -13,5 +13,6 @@ export type Metadata = {
 
 export type Socials = {
   NAME: string;
+  LABEL: string;
   HREF: string;
 }[];
