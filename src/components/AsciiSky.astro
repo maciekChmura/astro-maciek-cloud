@@ -1,0 +1,120 @@
+---
+// Clouds drawn with characters. They drift in the top-right corner of the page.
+// The canvas fills its nearest positioned parent.
+---
+
+<canvas id="ascii-sky" aria-hidden="true" class="animate pointer-events-none absolute inset-0 size-full"></canvas>
+
+<script>
+  // From thin to dense. A denser character means a thicker cloud.
+  const RAMP = "·:+*#";
+  const STEP_X = 14;
+  const STEP_Y = 18;
+  // About 11 frames a second, like a terminal.
+  const FRAME_SECONDS = 0.09;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  let canvas: HTMLCanvasElement | null = null;
+  let width = 0;
+  let height = 0;
+  let running = false;
+  let last = 0;
+  let sinceDraw = FRAME_SECONDS;
+  let drift = 0;
+
+  function hash(x: number, y: number) {
+    const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  }
+
+  /** Smooth random value between 0 and 1. Close points get close values. */
+  function noise(x: number, y: number) {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const u = (x - xi) * (x - xi) * (3 - 2 * (x - xi));
+    const v = (y - yi) * (y - yi) * (3 - 2 * (y - yi));
+    const top = hash(xi, yi) + (hash(xi + 1, yi) - hash(xi, yi)) * u;
+    const bottom = hash(xi, yi + 1) + (hash(xi + 1, yi + 1) - hash(xi, yi + 1)) * u;
+    return top + (bottom - top) * v;
+  }
+
+  function resize() {
+    if (!canvas) return;
+    const ratio = window.devicePixelRatio || 1;
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    canvas.getContext("2d")?.setTransform(ratio, 0, 0, ratio, 0, 0);
+    // Draw on the next frame.
+    sinceDraw = FRAME_SECONDS;
+  }
+
+  function draw(g: CanvasRenderingContext2D) {
+    // The sky is an ellipse around the top-right corner. It fades out toward its edge.
+    // On a narrow screen it is smaller, so it stays above the text.
+    const narrow = width < 640;
+    const radiusX = width * (narrow ? 0.6 : 0.53);
+    const radiusY = height * (narrow ? 0.22 : 0.67);
+
+    const css = getComputedStyle(document.documentElement);
+    const soft = `rgb(${css.getPropertyValue("--muted").trim()} / 0.6)`;
+    const strong = `rgb(${css.getPropertyValue("--accent").trim()} / 0.9)`;
+
+    g.clearRect(0, 0, width, height);
+    g.font = '12px "JetBrains Mono", ui-monospace, monospace';
+    g.textBaseline = "top";
+    const left = Math.max(0, Math.floor((width - radiusX) / STEP_X) * STEP_X);
+    for (let y = 0; y < radiusY; y += STEP_Y) {
+      for (let x = left; x < width; x += STEP_X) {
+        const dx = (width - x) / radiusX;
+        const dy = y / radiusY;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance >= 1) continue;
+        // Two layers of noise, stretched sideways, make cloud shapes.
+        const nx = x * 0.0065 - drift * 0.06;
+        const ny = y * 0.011;
+        const density = noise(nx, ny) * 0.65 + noise(nx * 2.1, ny * 2.1) * 0.35;
+        if (density < 0.54) continue;
+        const index = Math.min(RAMP.length - 1, Math.floor(((density - 0.54) / 0.28) * RAMP.length));
+        g.globalAlpha = 1 - distance;
+        g.fillStyle = index >= RAMP.length - 2 ? strong : soft;
+        g.fillText(RAMP[index], x, y);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  function loop(now: number) {
+    if (!canvas?.isConnected) {
+      running = false;
+      return;
+    }
+    requestAnimationFrame(loop);
+    sinceDraw += Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (sinceDraw < FRAME_SECONDS) return;
+    // With reduced motion the clouds stand still. The frame is still redrawn, so a theme change shows.
+    if (!reducedMotion.matches) drift += sinceDraw;
+    sinceDraw = 0;
+    const g = canvas.getContext("2d");
+    if (g) draw(g);
+  }
+
+  const observer = new ResizeObserver(resize);
+
+  function start() {
+    canvas = document.getElementById("ascii-sky") as HTMLCanvasElement | null;
+    observer.disconnect();
+    if (!canvas) return;
+    observer.observe(canvas);
+    resize();
+    if (running) return;
+    running = true;
+    last = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  document.addEventListener("astro:page-load", start);
+  start();
+</script>

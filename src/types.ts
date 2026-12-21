@@ -1,9 +1,10 @@
 export type Site = {
   NAME: string;
   EMAIL: string;
-  NUM_POSTS_ON_HOMEPAGE: number;
-  NUM_WORKS_ON_HOMEPAGE: number;
-  NUM_PROJECTS_ON_HOMEPAGE: number;
+  NUM_LATEST_ON_HOMEPAGE: number;
+  LOCATION: string;
+  TIMEZONE: string;
+  NOW_BUILDING: string;
 };
 
 export type Metadata = {

@@ -39,11 +39,16 @@ body {
 body {
   @apply flex flex-col font-sans text-base leading-relaxed antialiased;
   @apply bg-paper text-ink;
-  /* Drawing-paper grid */
+  /* Paper grid */
   background-image:
     linear-gradient(rgb(var(--grid)) 1px, transparent 1px),
     linear-gradient(90deg, rgb(var(--grid)) 1px, transparent 1px);
   background-size: 32px 32px;
+}
+
+/* The home page draws its own grid. */
+body.bare {
+  background-image: none;
 }
 
 main {

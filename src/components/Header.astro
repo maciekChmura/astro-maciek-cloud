@@ -2,9 +2,6 @@
 import Container from "@components/Container.astro";
 import { SITE } from "@consts";
 
-type Props = { sheet: string };
-const { sheet } = Astro.props;
-
 const nav = [
   { num: "01", label: "Work", href: "/work" },
   { num: "02", label: "Projects", href: "/projects" },
@@ -19,12 +16,9 @@ const isCurrent = (href: string) => href.startsWith("/") && path.startsWith(href
 <header>
   <Container>
     <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-b border-ink py-7">
-      <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <a href="/" class="font-display text-[19px] font-semibold tracking-tight hover:text-accent">
-          {SITE.NAME}
-        </a>
-        <span class="label hidden sm:inline">Dwg. {sheet} — Personal site</span>
-      </div>
+      <a href="/" class="font-display text-[19px] font-semibold tracking-tight hover:text-accent">
+        {SITE.NAME}
+      </a>
       <nav aria-label="Main" class="flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs sm:gap-x-7 sm:text-[13px]">
         {nav.map((item) => (
           <a

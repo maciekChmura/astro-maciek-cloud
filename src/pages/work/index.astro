@@ -10,9 +10,9 @@ const work = (await getCollection("work"))
   .sort((a, b) => b.data.dateStart.valueOf() - a.data.dateStart.valueOf());
 ---
 
-<PageLayout title={WORK.TITLE} description={WORK.DESCRIPTION} sheet="02">
+<PageLayout title={WORK.TITLE} description={WORK.DESCRIPTION}>
   <Container>
-    <PageTitle caption="Sheet 02 — Work" title="Work" lead={WORK.DESCRIPTION} />
+    <PageTitle caption="01 — Work" title="Work" lead={WORK.DESCRIPTION} />
     <div class="animate border-t border-ink pb-16">
       {work.map(entry => <WorkRow entry={entry} />)}
     </div>

@@ -7,11 +7,11 @@ import { SITE } from "@consts";
 type Props = {
   title: string;
   description: string;
-  /** Sheet number shown in the header and footer title block, e.g. "02". */
-  sheet?: string;
+  /** No header and footer: the page draws its own frame. */
+  bare?: boolean;
 };
 
-const { title, description, sheet = "01" } = Astro.props;
+const { title, description, bare = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -19,11 +19,11 @@ const { title, description, sheet = "01" } = Astro.props;
   <head>
     <Head title={`${title} | ${SITE.NAME}`} description={description} />
   </head>
-  <body>
-    <Header sheet={sheet} />
+  <body class:list={{ bare }}>
+    {!bare && <Header />}
     <main>
       <slot />
     </main>
-    <Footer sheet={sheet} />
+    {!bare && <Footer />}
   </body>
 </html>

@@ -12,9 +12,9 @@ const codes = projectCodes(all);
 const projects = [...all].sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 ---
 
-<PageLayout title={PROJECTS.TITLE} description={PROJECTS.DESCRIPTION} sheet="03">
+<PageLayout title={PROJECTS.TITLE} description={PROJECTS.DESCRIPTION}>
   <Container>
-    <PageTitle caption="Sheet 03 — Projects" title="Projects" lead={PROJECTS.DESCRIPTION} />
+    <PageTitle caption="02 — Projects" title="Projects" lead={PROJECTS.DESCRIPTION} />
     <div class="animate flex flex-wrap gap-6 border-t border-ink pb-16 pt-10">
       {projects.map(project => <ProjectCard entry={project} code={codes.get(project.id) ?? ""} />)}
     </div>

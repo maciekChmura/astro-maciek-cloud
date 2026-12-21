@@ -20,7 +20,7 @@ const post = Astro.props;
 const { Content } = await render(post);
 ---
 
-<PageLayout title={post.data.title} description={post.data.description} sheet="04">
+<PageLayout title={post.data.title} description={post.data.description}>
   <Container>
     <div class="animate pb-12 pt-16">
       <BackToPrev href="/blog">Back to writing</BackToPrev>

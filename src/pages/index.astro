@@ -1,76 +1,178 @@
 ---
+import { execSync } from "node:child_process";
 import { getCollection } from "astro:content";
-import Container from "@components/Container.astro";
 import PageLayout from "@layouts/PageLayout.astro";
-import Section from "@components/Section.astro";
-import WorkRow from "@components/WorkRow.astro";
-import ProjectCard from "@components/ProjectCard.astro";
-import PostRow from "@components/PostRow.astro";
-import DimensionLine from "@components/DimensionLine.astro";
-import { projectCodes } from "@lib/utils";
-import { SITE, HOME } from "@consts";
+import AsciiSky from "@components/AsciiSky.astro";
+import { SITE, HOME, SOCIALS } from "@consts";
 
-const blog = (await getCollection("blog"))
-  .filter(post => !post.data.draft)
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
-  .slice(0, SITE.NUM_POSTS_ON_HOMEPAGE);
+const posts = (await getCollection("blog"))
+  .filter((post) => !post.data.draft)
+  .map((post) => ({ kind: "Post", title: post.data.title, href: `/blog/${post.id}/`, date: post.data.date }));
+const projects = (await getCollection("projects"))
+  .filter((project) => !project.data.draft)
+  .map((project) => ({ kind: "Project", title: project.data.title, href: `/projects/${project.id}/`, date: project.data.date }));
+const latest = [...posts, ...projects]
+  .sort((a, b) => b.date.valueOf() - a.date.valueOf())
+  .slice(0, SITE.NUM_LATEST_ON_HOMEPAGE);
 
-const allProjects = (await getCollection("projects")).filter(project => !project.data.draft);
-const codes = projectCodes(allProjects);
-const projects = [...allProjects]
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
-  .slice(0, SITE.NUM_PROJECTS_ON_HOMEPAGE);
-
-const work = (await getCollection("work"))
+// The job without an end date (dateEnd: "Current").
+const job = (await getCollection("work"))
   .sort((a, b) => b.data.dateStart.valueOf() - a.data.dateStart.valueOf())
-  .slice(0, SITE.NUM_WORKS_ON_HOMEPAGE);
+  .find((entry) => typeof entry.data.dateEnd === "string");
+
+// Short hash and date of the last commit, read at build time.
+let rev = "";
+let lastCommit = "";
+try {
+  [rev, lastCommit] = execSync("git log -1 --format=%h,%cs", { stdio: ["ignore", "pipe", "ignore"] })
+    .toString()
+    .trim()
+    .split(",");
+} catch {
+  // Not a git checkout: the page hides both values.
+}
+
+const github = SOCIALS.find((social) => social.NAME === "github")?.HREF ?? "/projects";
+// Two groups, so a narrow screen breaks the line between them.
+const nav: { label: string; href: string; external?: boolean }[][] = [
+  [
+    { label: "Work", href: "/work" },
+    { label: "Projects", href: "/projects" },
+    { label: "Writing", href: "/blog" },
+    { label: "Email", href: `mailto:${SITE.EMAIL}` },
+  ],
+  SOCIALS.map((social) => ({ label: social.LABEL, href: social.HREF, external: true })),
+];
+
+const bioLink = "underline decoration-accent decoration-2 underline-offset-[5px] hover:text-accent";
+const statusItem = "flex items-center gap-2.5";
 ---
 
-<PageLayout title={HOME.TITLE} description={HOME.DESCRIPTION} sheet="01">
-  <Container>
-    <section class="pb-[72px] pt-[88px]">
-      <div class="animate label flex flex-wrap justify-between gap-2">
-        <span>Elevation A — Portrait of a developer</span>
-        <span>Scale 1:1 · Rev. {new Date().getFullYear()}</span>
-      </div>
-      <h1 class="animate mb-9 mt-7 font-display text-[clamp(56px,10vw,148px)] font-medium leading-[0.92] tracking-[-0.045em]">
-        Maciek Chmura
+<PageLayout title={HOME.TITLE} description={HOME.DESCRIPTION} bare>
+  <div class="relative flex min-h-dvh flex-col overflow-hidden px-[clamp(24px,12.5vw,180px)] pb-10 pt-24">
+    <AsciiSky />
+
+    <a href="/" aria-label={`${SITE.NAME}, home`} class="absolute left-[22px] top-[18px] flex p-2.5 hover:text-accent">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+      </svg>
+    </a>
+
+    <div class="relative flex max-w-[500px] flex-1 flex-col">
+      <h1 class="animate font-display text-[clamp(52px,5vw,72px)] font-medium leading-[0.98] tracking-[-0.035em]">
+        Maciek<br />Chmura
       </h1>
-      <div class="animate">
-        <DimensionLine />
-      </div>
-      <div class="animate mt-16 flex flex-wrap gap-x-16 gap-y-8">
-        <p class="m-0 flex-[1_1_440px] font-display text-[clamp(24px,2.4vw,32px)] leading-[1.22] tracking-[-0.015em]">
-          I'm a software developer who likes to build and ship stuff on the internet.
-        </p>
-        <div class="flex flex-[1_1_380px] flex-col gap-4 text-[17px] text-ink-soft">
-          <p class="m-0">
-            A long time ago, I was an architect. It didn't work out. I couldn't build what I wanted.
-            Since 2016, I've been building with code and haven't stopped since.
-          </p>
-          <p class="m-0">
-            Fast-forward to today, and I've had the privilege of building software for both small startups
-            and large corporations — from small proof-of-concept apps to migrating legacy frontend codebases
-            to modern technologies.
-          </p>
+
+      <p class="animate mt-5 font-mono text-xs uppercase leading-[18px] tracking-[0.08em] text-ink-soft">
+        Software developer
+        {job && <><br />{job.data.role} @ {job.data.company}</>}
+      </p>
+
+      <p class="animate mt-7 text-pretty text-lg leading-[1.45] text-ink-soft">
+        I'm a software developer who likes to build and <a href="/projects" class={bioLink}>ship stuff</a> on the internet.
+        Since 2016, I've been building <a href={github} target="_blank" rel="noopener" class={bioLink}>with code</a> and
+        haven't stopped since, for small startups and <a href="/work" class={bioLink}>large corporations</a>.
+      </p>
+
+      <nav aria-label="Main" class="animate mt-4 flex flex-wrap items-center gap-x-2 font-mono text-xs uppercase tracking-[0.08em] text-ink-soft">
+        {nav.map((group, groupIndex) => (
+          <>
+            {groupIndex > 0 && <span aria-hidden="true" class="hidden sm:inline">·</span>}
+            <span class="flex items-center gap-x-2">
+              {group.map((item, index) => (
+                <>
+                  {index > 0 && <span aria-hidden="true">·</span>}
+                  <a href={item.href} target={item.external ? "_blank" : undefined} rel={item.external ? "noopener" : undefined} class="py-2.5 hover:text-accent">
+                    {item.label}
+                  </a>
+                </>
+              ))}
+            </span>
+          </>
+        ))}
+      </nav>
+
+      <section class="animate mt-6">
+        <h2 class="label">Latest</h2>
+        <ul class="mt-2 flex flex-col font-mono text-xs uppercase tracking-[0.08em]">
+          {latest.map((item) => (
+            <li>
+              <a href={item.href} class="flex min-h-[30px] items-center gap-2.5 hover:text-accent">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" class="flex-none">
+                  <path d={item.kind === "Post" ? "M5 6h14 M5 12h14 M5 18h9" : "M4 4h16v16H4z M4 20 20 4"}></path>
+                </svg>
+                <span>{item.title}</span>
+                <span class="text-muted">{item.kind}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div class="animate mt-auto pt-7">
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(min(210px,100%),1fr))] gap-x-6 gap-y-2 font-mono text-xs uppercase leading-[18px] tracking-[0.08em] text-ink-soft">
+          {SITE.LOCATION && (
+            <div class={statusItem}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" class="flex-none"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              {SITE.LOCATION}
+            </div>
+          )}
+          {SITE.TIMEZONE && (
+            <div class={statusItem}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" class="flex-none"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+              <span>Local time <span id="local-time" data-tz={SITE.TIMEZONE}></span></span>
+            </div>
+          )}
+          {SITE.NOW_BUILDING && (
+            <div class={statusItem}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" class="flex-none"><path d="M12 3 3 8l9 5 9-5-9-5Z M3 13l9 5 9-5"></path></svg>
+              Building {SITE.NOW_BUILDING}
+            </div>
+          )}
+          {lastCommit && (
+            <div class={statusItem}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" class="flex-none"><circle cx="12" cy="12" r="3.5"></circle><path d="M3 12h5.5 M15.5 12H21"></path></svg>
+              Last commit {lastCommit.replaceAll("-", ".")}
+            </div>
+          )}
         </div>
-      </div>
-    </section>
 
-    <Section num="01" title="Work" id="work" link={{ href: "/work", label: "All work" }}>
-      {work.map(entry => <WorkRow entry={entry} />)}
-    </Section>
-
-    <Section num="02" title="Projects" id="projects" link={{ href: "/projects", label: "All projects" }}>
-      <div class="flex flex-wrap gap-6">
-        {projects.map(project => <ProjectCard entry={project} code={codes.get(project.id) ?? ""} />)}
+        <footer class="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+          <span>© {new Date().getFullYear()} {SITE.NAME}</span>
+          {rev && <span>Rev {rev}</span>}
+          <span id="viewport"></span>
+          <button id="theme-toggle" type="button" aria-label="Switch color theme" class="-m-1.5 flex p-1.5 hover:text-accent">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dark:hidden"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"></path></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" class="hidden dark:block"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.4 1.4 M17.6 17.6 19 19 M5 19l1.4-1.4 M17.6 6.4 19 5"></path></svg>
+          </button>
+        </footer>
       </div>
-    </Section>
-
-    <Section num="03" title="Writing" id="writing" link={{ href: "/blog", label: "All posts" }}>
-      <div class="border-t border-hairline">
-        {blog.map(post => <PostRow entry={post} />)}
-      </div>
-    </Section>
-  </Container>
+    </div>
+  </div>
 </PageLayout>
+
+
+<script>
+  function updateViewport() {
+    const el = document.getElementById("viewport");
+    const ratio = Math.round(window.devicePixelRatio * 100) / 100;
+    if (el) el.textContent = `${window.innerWidth}×${window.innerHeight} @${ratio}x`;
+  }
+
+  function updateClock() {
+    const el = document.getElementById("local-time");
+    const timeZone = el?.dataset.tz;
+    if (!el || !timeZone) return;
+    el.textContent = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date());
+  }
+
+  function refresh() {
+    updateViewport();
+    updateClock();
+  }
+
+  window.addEventListener("resize", refresh);
+  document.addEventListener("astro:page-load", refresh);
+  setInterval(updateClock, 20_000);
+  refresh();
+</script>
