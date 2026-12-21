@@ -26,10 +26,17 @@ export const WORK: Metadata = {
   DESCRIPTION: "Where I have worked and what I have done.",
 };
 
-export const PROJECTS: Metadata = {
-  TITLE: "Projects",
-  DESCRIPTION: "A collection of my projects, with links to repositories and demos.",
+export const SOFTWARE: Metadata = {
+  TITLE: "Software",
+  DESCRIPTION: "Products I build, code I share, and experiments.",
 };
+
+// The sections of the Software page, in order. Each item picks one with its "section" field.
+export const SOFTWARE_SECTIONS = [
+  { id: "products", title: "Products", item: "Product", description: "Apps I build and sell." },
+  { id: "opensource", title: "Open source", item: "Open source", description: "Code anyone can use." },
+  { id: "experiments", title: "Experiments", item: "Experiment", description: "Things I build to try an idea." },
+] as const;
 
 export const SOCIALS: Socials = [
   { 

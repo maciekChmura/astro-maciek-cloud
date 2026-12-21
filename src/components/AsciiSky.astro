@@ -1,10 +1,20 @@
 ---
 // Clouds drawn with characters. They drift in the top-right corner of the page.
 // Click the clouds a few times: they get darker and a lightning bolt strikes.
-// The canvas fills its nearest positioned parent.
+// The canvas covers the first screen of its nearest positioned parent.
+type Props = {
+  /** Smaller clouds and no lightning, so the text of the page stays easy to read. */
+  quiet?: boolean;
+};
+const { quiet = false } = Astro.props;
 ---
 
-<canvas id="ascii-sky" aria-hidden="true" class="animate pointer-events-none absolute inset-0 size-full"></canvas>
+<canvas
+  id="ascii-sky"
+  aria-hidden="true"
+  data-quiet={quiet ? "" : undefined}
+  class="animate pointer-events-none absolute inset-x-0 top-0 h-svh w-full"
+></canvas>
 
 <script>
   // From thin to dense. A denser character means a thicker cloud.
@@ -18,12 +28,16 @@
   // After this many seconds without a click, the clouds start to clear.
   const CHARGE_HOLD_SECONDS = 1.2;
   const STRIKE_SECONDS = 0.9;
+  // Size of the quiet sky on inner pages, compared with the home page.
+  const QUIET_SIZE = 0.75;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   type Rgb = [number, number, number];
   type BoltCell = { x: number; y: number; char: string; row: number; branch: boolean };
 
   let canvas: HTMLCanvasElement | null = null;
+  // Quiet sky: smaller, and clicks do nothing.
+  let quiet = false;
   let width = 0;
   let height = 0;
   // The sky is an ellipse around the top-right corner.
@@ -87,8 +101,9 @@
     canvas.getContext("2d")?.setTransform(ratio, 0, 0, ratio, 0, 0);
     // On a narrow screen the sky is smaller, so it stays above the text.
     const narrow = width < 640;
-    radiusX = width * (narrow ? 0.6 : 0.53);
-    radiusY = height * (narrow ? 0.242 : 0.737);
+    const size = quiet ? QUIET_SIZE : 1;
+    radiusX = width * (narrow ? 0.6 : 0.53) * size;
+    radiusY = height * (narrow ? 0.242 : 0.737) * size;
     // Draw on the next frame.
     sinceTick = FRAME_SECONDS;
   }
@@ -222,7 +237,7 @@
 
   /** The click point in canvas pixels, or null when the click is not on the clouds. */
   function skyPoint(event: MouseEvent) {
-    if (!canvas?.isConnected || !radiusX) return null;
+    if (quiet || !canvas?.isConnected || !radiusX) return null;
     // Links and buttons keep working as usual.
     if (event.target instanceof Element && event.target.closest("a, button, input, textarea, select, label")) return null;
     const rect = canvas.getBoundingClientRect();
@@ -253,6 +268,12 @@
     canvas = document.getElementById("ascii-sky") as HTMLCanvasElement | null;
     observer.disconnect();
     if (!canvas) return;
+    quiet = canvas.hasAttribute("data-quiet");
+    // A new page starts with calm clouds.
+    charge = 0;
+    storm = 0;
+    flash = 0;
+    strike = null;
     observer.observe(canvas);
     resize();
     if (running) return;

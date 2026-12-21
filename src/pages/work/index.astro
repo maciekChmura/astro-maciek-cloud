@@ -1,7 +1,6 @@
 ---
 import { getCollection } from "astro:content";
 import PageLayout from "@layouts/PageLayout.astro";
-import Container from "@components/Container.astro";
 import PageTitle from "@components/PageTitle.astro";
 import WorkRow from "@components/WorkRow.astro";
 import { WORK } from "@consts";
@@ -11,10 +10,6 @@ const work = (await getCollection("work"))
 ---
 
 <PageLayout title={WORK.TITLE} description={WORK.DESCRIPTION}>
-  <Container>
-    <PageTitle caption="01 — Work" title="Work" lead={WORK.DESCRIPTION} />
-    <div class="animate border-t border-ink pb-16">
-      {work.map(entry => <WorkRow entry={entry} />)}
-    </div>
-  </Container>
+  <PageTitle title="Work" lead={WORK.DESCRIPTION} />
+  {work.map((entry) => <WorkRow entry={entry} />)}
 </PageLayout>

@@ -29,9 +29,3 @@ export function readingTime(html: string) {
   const readingTimeMinutes = ((wordCount / 200) + 1).toFixed();
   return `${readingTimeMinutes} min read`;
 }
-
-/** P-01, P-02, … numbered from the oldest project. */
-export function projectCodes(projects: { id: string; data: { date: Date } }[]) {
-  const oldestFirst = [...projects].sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf());
-  return new Map(oldestFirst.map((p, i) => [p.id, `P-${pad(i + 1)}`]));
-}

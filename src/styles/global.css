@@ -10,7 +10,6 @@
   --ink-soft: 51 54 60;
   --muted: 90 93 99;
   --hairline: 207 207 200;
-  --grid: 230 230 224;
   --accent: 37 70 209;
   color-scheme: light;
 }
@@ -22,7 +21,6 @@ html.dark {
   --ink-soft: 196 198 203;
   --muted: 154 158 166;
   --hairline: 48 52 60;
-  --grid: 26 29 35;
   --accent: 124 147 255;
   color-scheme: dark;
 }
@@ -39,16 +37,6 @@ body {
 body {
   @apply flex flex-col font-sans text-base leading-relaxed antialiased;
   @apply bg-paper text-ink;
-  /* Paper grid */
-  background-image:
-    linear-gradient(rgb(var(--grid)) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--grid)) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-/* The home page draws its own grid. */
-body.bare {
-  background-image: none;
 }
 
 main {
@@ -72,11 +60,12 @@ a {
   @apply font-mono text-xs tracking-[0.08em] uppercase text-muted;
 }
 
-/* Long-form text: blog posts, project pages, work descriptions. */
-.drawing-prose {
+/* Long-form text: blog posts. */
+.post-prose {
   @apply prose max-w-none;
   @apply prose-headings:font-display prose-headings:font-medium prose-headings:tracking-tight;
   @apply prose-a:underline-offset-4 prose-code:font-mono prose-pre:rounded-none prose-img:mx-auto;
+  @apply prose-code:before:content-none prose-code:after:content-none;
   --tw-prose-body: rgb(var(--ink-soft));
   --tw-prose-headings: rgb(var(--ink));
   --tw-prose-lead: rgb(var(--ink-soft));
@@ -95,8 +84,25 @@ a {
   --tw-prose-td-borders: rgb(var(--hairline));
 }
 
-.drawing-prose pre {
+.post-prose pre {
   @apply border border-hairline;
+}
+
+/* Work entries: a short intro, bullet lists and small group headings. */
+.work-body > * + * {
+  @apply mt-3;
+}
+
+.work-body ul {
+  @apply list-disc space-y-1.5 pl-5 marker:text-hairline;
+}
+
+.work-body h4 {
+  @apply label pt-2;
+}
+
+.work-body strong {
+  @apply font-medium text-ink;
 }
 
 /* Staggered entrance; see init() in Head.astro. */
@@ -113,12 +119,4 @@ a {
   .animate {
     @apply opacity-100 translate-y-0 transition-none;
   }
-}
-
-html #back-to-top {
-  @apply opacity-0 pointer-events-none;
-}
-
-html.scrolled #back-to-top {
-  @apply opacity-100 pointer-events-auto;
 }

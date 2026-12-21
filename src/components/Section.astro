@@ -1,23 +1,24 @@
 ---
-// A numbered section: a label column (number + title) and a content column.
+// A part of an inner page: a small mono label on the left, the content on the right.
+// On a phone the label sits above the content.
 type Props = {
-  num: string;
   title: string;
   id?: string;
+  description?: string;
   link?: { href: string; label: string };
 };
-const { num, title, id, link } = Astro.props;
+const { title, id, description, link } = Astro.props;
 ---
 
-<section id={id} class="animate flex flex-wrap gap-x-12 gap-y-6 border-t border-ink pb-16 pt-10">
-  <div class="flex-[0_0_200px]">
-    <div class="font-mono text-[13px] text-accent">{num}</div>
-    <h2 class="mt-1 font-display text-[30px] font-medium tracking-[-0.02em]">{title}</h2>
+<section id={id} class="animate mt-14 grid scroll-mt-10 gap-x-10 gap-y-4 sm:grid-cols-[160px_minmax(0,1fr)]">
+  <div>
+    <h2 class="label">{title}</h2>
+    {description && <p class="mt-2 text-sm text-muted">{description}</p>}
     {link && (
-      <a href={link.href} class="label mt-3 inline-block text-accent hover:underline">{link.label} →</a>
+      <a href={link.href} target="_blank" rel="noopener" class="label mt-3 inline-block text-accent hover:underline">{link.label} →</a>
     )}
   </div>
-  <div class="min-w-0 flex-[1_1_560px]">
+  <div class="min-w-0">
     <slot />
   </div>
 </section>

@@ -26,9 +26,6 @@ export default {
         display: ["Space Grotesk", ...defaultTheme.fontFamily.sans],
         mono: ["JetBrains Mono", ...defaultTheme.fontFamily.mono],
       },
-      maxWidth: {
-        sheet: "1200px",
-      },
     },
   },
   plugins: [require("@tailwindcss/typography")],

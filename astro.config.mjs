@@ -7,6 +7,9 @@ export default defineConfig({
   // Astro 7 defaults to "jsx", which drops whitespace between inline elements.
   compressHTML: true,
   integrations: [mdx(), sitemap()],
+  redirects: {
+    "/projects": "/software",
+  },
   vite: {
     build: {
       // Astro builds CSS for "esnext", which strips vendor prefixes such as

@@ -1,0 +1,31 @@
+---
+import { getCollection } from "astro:content";
+import PageLayout from "@layouts/PageLayout.astro";
+import PageTitle from "@components/PageTitle.astro";
+import Section from "@components/Section.astro";
+import SoftwareRow from "@components/SoftwareRow.astro";
+import { SOFTWARE, SOFTWARE_SECTIONS, SOCIALS } from "@consts";
+
+const items = (await getCollection("software"))
+  .filter((item) => !item.data.draft)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const github = SOCIALS.find((social) => social.NAME === "github")?.HREF;
+---
+
+<PageLayout title={SOFTWARE.TITLE} description={SOFTWARE.DESCRIPTION}>
+  <PageTitle title="Software" lead={SOFTWARE.DESCRIPTION} />
+  {SOFTWARE_SECTIONS.map((section) => {
+    const list = items.filter((item) => item.data.section === section.id);
+    const link = section.id === "opensource" && github ? { href: github, label: "All on GitHub" } : undefined;
+    return (
+      <Section title={section.title} description={section.description} id={section.id} link={link}>
+        {list.length > 0 ? (
+          <div class="space-y-7">{list.map((item) => <SoftwareRow entry={item} />)}</div>
+        ) : (
+          <p class="label">Nothing here yet.</p>
+        )}
+      </Section>
+    );
+  })}
+</PageLayout>

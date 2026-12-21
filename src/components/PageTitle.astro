@@ -1,12 +1,14 @@
 ---
-// Heading for inner pages: a mono caption, a large heading and a lead line.
-type Props = { caption: string; title: string; lead?: string };
-const { caption, title, lead } = Astro.props;
+import SiteNav from "@components/SiteNav.astro";
+
+// The top of an inner page, in the same style as the home page: a large heading, a mono line and the menu.
+type Props = { title: string; lead?: string };
+const { title, lead } = Astro.props;
 ---
 
-<div class="animate pb-14 pt-20">
-  <div class="label">{caption}</div>
-  <h1 class="mt-5 font-display text-[clamp(48px,7vw,96px)] font-medium leading-[0.95] tracking-[-0.04em]">{title}</h1>
-  {lead && <p class="mt-6 max-w-[620px] text-[17px] text-ink-soft">{lead}</p>}
+<header>
+  <h1 class="animate max-w-[18ch] font-display text-[clamp(52px,5vw,72px)] font-medium leading-[0.98] tracking-[-0.035em]">{title}</h1>
+  {lead && <p class="animate mt-5 max-w-[500px] font-mono text-xs uppercase leading-[18px] tracking-[0.08em] text-ink-soft">{lead}</p>}
   <slot />
-</div>
+  <SiteNav class="mt-4" />
+</header>

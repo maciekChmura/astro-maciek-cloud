@@ -1,0 +1,55 @@
+---
+import { getCollection } from "astro:content";
+import { SITE, SOCIALS } from "@consts";
+
+// The main menu. It looks the same on every page. The link to the current page is blue.
+type Props = { class?: string };
+type Item = { label: string; href: string; external?: boolean };
+
+const hasPosts = (await getCollection("blog")).some((post) => !post.data.draft);
+const groups: Item[][] = [
+  [
+    { label: "Work", href: "/work" },
+    { label: "Software", href: "/software" },
+    // Writing shows only when there is at least one published post.
+    ...(hasPosts ? [{ label: "Writing", href: "/blog" }] : []),
+    { label: "Email", href: `mailto:${SITE.EMAIL}` },
+  ],
+  // LinkedIn is not in the menu.
+  SOCIALS.filter((social) => social.NAME !== "linkedin").map((social) => ({ label: social.LABEL, href: social.HREF, external: true })),
+];
+
+const path = Astro.url.pathname;
+const isCurrent = (href: string) => href.startsWith("/") && path.startsWith(href);
+---
+
+<!--
+  Every link starts with a "·". The row is moved left by one "·" slot and the nav hides
+  what sticks out, so the dot at the start of each line is hidden.
+  The two groups never break inside, so a narrow screen puts the social links on a new line.
+-->
+<nav aria-label="Main" class:list={["animate font-mono text-xs uppercase tracking-[0.08em] text-ink-soft", Astro.props.class]}>
+  <!-- The 4px padding keeps the focus frame of a link fully visible. -->
+  <div class="-m-1 overflow-hidden p-1">
+    <div class="-ml-[23px] flex flex-wrap items-center">
+      {groups.map((group) => (
+        <span class="flex items-center">
+          {group.map((item) => (
+            <>
+              <span aria-hidden="true" class="w-[23px] flex-none text-center">·</span>
+              <a
+                href={item.href}
+                target={item.external ? "_blank" : undefined}
+                rel={item.external ? "noopener" : undefined}
+                aria-current={isCurrent(item.href) ? "page" : undefined}
+                class="py-2.5 hover:text-accent aria-[current=page]:text-accent aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-[5px]"
+              >
+                {item.label}
+              </a>
+            </>
+          ))}
+        </span>
+      ))}
+    </div>
+  </div>
+</nav>

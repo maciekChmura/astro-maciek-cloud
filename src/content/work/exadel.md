@@ -1,8 +1,8 @@
 ---
 company: "Exadel"
 role: "Senior Software Engineer"
-dateStart: "08/08/2019"
-dateEnd: "Current"
+dateStart: "08/01/2019"
+dateEnd: "12/01/2025"
 ---
 
-Build and maintain client applications for managing Virtual Private Servers and Cloud Services. Support internal admin tools to manage clients and infrastructure. Fix and add new features to React and Next applications.
+My longest chapter so far. I built a chat where people ask questions about their business data in plain words and get answers with charts. I also made the screens for buying and running cloud servers, and helped Motorola bring older React apps up to date.

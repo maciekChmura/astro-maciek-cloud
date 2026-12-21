@@ -5,18 +5,20 @@ import { monoRange } from "@lib/utils";
 
 type Props = { entry: CollectionEntry<"work"> };
 const { entry } = Astro.props;
+const { company, via, role, focus, dateStart, dateEnd } = entry.data;
 const { Content } = await render(entry);
 ---
 
-<div class="flex flex-wrap gap-x-8 gap-y-2 border-b border-hairline py-[22px]">
-  <div class="flex-[0_0_180px] pt-1 font-mono text-[13px] text-muted">
-    {monoRange(entry.data.dateStart, entry.data.dateEnd)}
+<article class="animate mt-14 grid gap-x-10 gap-y-3 sm:grid-cols-[160px_minmax(0,1fr)]">
+  <div class="label sm:pt-2">{monoRange(dateStart, dateEnd)}</div>
+  <div>
+    <h2 class="font-display text-2xl font-medium tracking-[-0.01em]">{company}</h2>
+    <p class="mt-1.5 font-mono text-xs uppercase leading-[18px] tracking-[0.08em] text-ink-soft">
+      {role}{via && <span class="text-muted"> · via {via}</span>}
+    </p>
+    {focus && <p class="mt-1 text-sm text-muted">{focus}</p>}
+    <div class="work-body mt-4 text-[15px] text-ink-soft">
+      <Content />
+    </div>
   </div>
-  <div class="flex-[0_0_210px]">
-    <div class="font-display text-[21px] font-medium tracking-[-0.01em]">{entry.data.company}</div>
-    <div class="text-sm text-muted">{entry.data.role}</div>
-  </div>
-  <div class="flex-[1_1_260px] text-[15px] text-ink-soft [&_p]:m-0">
-    <Content />
-  </div>
-</div>
+</article>
