@@ -1,5 +1,6 @@
 ---
 // Clouds drawn with characters. They drift in the top-right corner of the page.
+// Click the clouds a few times: they get darker and a lightning bolt strikes.
 // The canvas fills its nearest positioned parent.
 ---
 
@@ -10,17 +11,37 @@
   const RAMP = "·:+*#";
   const STEP_X = 14;
   const STEP_Y = 18;
-  // About 11 frames a second, like a terminal.
+  // The clouds move about 11 times a second, like a terminal.
   const FRAME_SECONDS = 0.09;
+  // Quick clicks on the clouds before the lightning strikes.
+  const CLICKS_FOR_STRIKE = 3;
+  // After this many seconds without a click, the clouds start to clear.
+  const CHARGE_HOLD_SECONDS = 1.2;
+  const STRIKE_SECONDS = 0.9;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  type Rgb = [number, number, number];
+  type BoltCell = { x: number; y: number; char: string; row: number; branch: boolean };
 
   let canvas: HTMLCanvasElement | null = null;
   let width = 0;
   let height = 0;
+  // The sky is an ellipse around the top-right corner.
+  let radiusX = 0;
+  let radiusY = 0;
   let running = false;
+  // Times are in seconds, on the same clock as performance.now().
   let last = 0;
-  let sinceDraw = FRAME_SECONDS;
+  let sinceTick = FRAME_SECONDS;
   let drift = 0;
+  // 0 is calm, 1 is ready to strike. Each click on the clouds adds 1 / CLICKS_FOR_STRIKE.
+  let charge = 0;
+  // How dark the clouds look now. It follows charge smoothly.
+  let storm = 0;
+  let lastClick = 0;
+  // 1 right after a strike, then down to 0. The clouds light up in the accent color.
+  let flash = 0;
+  let strike: { start: number; rows: number; cells: BoltCell[] } | null = null;
 
   function hash(x: number, y: number) {
     const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -38,6 +59,24 @@
     return top + (bottom - top) * v;
   }
 
+  function readColor(css: CSSStyleDeclaration, name: string): Rgb {
+    const [r, g, b] = css.getPropertyValue(`--${name}`).trim().split(/\s+/).map(Number);
+    return [r, g, b];
+  }
+
+  function mix(a: Rgb, b: Rgb, t: number): Rgb {
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  }
+
+  const rgba = (c: Rgb, alpha: number) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${alpha})`;
+
+  /** 0 at the top-right corner, 1 at the edge of the sky. */
+  function skyDistance(x: number, y: number) {
+    const dx = (width - x) / radiusX;
+    const dy = y / radiusY;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
   function resize() {
     if (!canvas) return;
     const ratio = window.devicePixelRatio || 1;
@@ -46,20 +85,80 @@
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     canvas.getContext("2d")?.setTransform(ratio, 0, 0, ratio, 0, 0);
+    // On a narrow screen the sky is smaller, so it stays above the text.
+    const narrow = width < 640;
+    radiusX = width * (narrow ? 0.6 : 0.53);
+    radiusY = height * (narrow ? 0.242 : 0.737);
     // Draw on the next frame.
-    sinceDraw = FRAME_SECONDS;
+    sinceTick = FRAME_SECONDS;
   }
 
-  function draw(g: CanvasRenderingContext2D) {
-    // The sky is an ellipse around the top-right corner. It fades out toward its edge.
-    // On a narrow screen it is smaller, so it stays above the text.
-    const narrow = width < 640;
-    const radiusX = width * (narrow ? 0.6 : 0.53);
-    const radiusY = height * (narrow ? 0.22 : 0.67);
+  /** A jagged line of characters from the click down to the bottom of the page. */
+  function makeBolt(x: number, y: number) {
+    const cells: BoltCell[] = [];
+    const top = Math.round(y / STEP_Y);
+    const bottom = Math.ceil(height / STEP_Y);
+    let col = Math.round(x / STEP_X);
+    let dir = 0;
+    for (let row = 0; top + row <= bottom; row++) {
+      // Keep the direction for a few rows, then turn.
+      if (Math.random() < 0.5) dir = Math.floor(Math.random() * 3) - 1;
+      col += dir;
+      const char = dir < 0 ? "/" : dir > 0 ? "\\" : "|";
+      cells.push({ x: col * STEP_X, y: (top + row) * STEP_Y, char, row, branch: false });
+      // Now and then a short side branch.
+      if (row > 2 && Math.random() < 0.08) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const length = 3 + Math.floor(Math.random() * 4);
+        for (let i = 1; i <= length; i++) {
+          const branchChar = side < 0 ? "/" : "\\";
+          cells.push({ x: (col + side * i) * STEP_X, y: (top + row + i) * STEP_Y, char: branchChar, row: row + i, branch: true });
+        }
+      }
+    }
+    return { cells, rows: bottom - top + 1 };
+  }
 
+  function drawBolt(g: CanvasRenderingContext2D, t: number, accent: Rgb) {
+    if (!strike) return;
+    const calm = reducedMotion.matches;
+    // The bolt grows down, blinks once, then fades.
+    // With reduced motion it shows at once, does not blink, and fades.
+    let alpha: number;
+    if (calm) alpha = t < 0.5 ? 1 : 1 - (t - 0.5) / (STRIKE_SECONDS - 0.5);
+    else if (t < 0.12) alpha = 1;
+    else if (t < 0.2) alpha = 0.15;
+    else if (t < 0.32) alpha = 1;
+    else alpha = 1 - (t - 0.32) / (STRIKE_SECONDS - 0.32);
+    const reach = calm ? Infinity : (t / 0.12) * strike.rows;
+    const color = rgba(accent, 1);
+
+    g.save();
+    g.font = '500 16px "JetBrains Mono", ui-monospace, monospace';
+    g.textBaseline = "top";
+    g.fillStyle = color;
+    g.shadowColor = color;
+    g.shadowBlur = 14;
+    for (const cell of strike.cells) {
+      if (cell.row > reach) continue;
+      g.globalAlpha = Math.max(0, alpha) * (cell.branch ? 0.55 : 1);
+      g.fillText(cell.char, cell.x, cell.y);
+    }
+    g.restore();
+  }
+
+  function draw(g: CanvasRenderingContext2D, now: number) {
     const css = getComputedStyle(document.documentElement);
-    const soft = `rgb(${css.getPropertyValue("--muted").trim()} / 0.6)`;
-    const strong = `rgb(${css.getPropertyValue("--accent").trim()} / 0.9)`;
+    const muted = readColor(css, "muted");
+    const ink = readColor(css, "ink");
+    const accent = readColor(css, "accent");
+    // A storm turns the clouds toward the text color. A flash lights them up in the accent color.
+    const lit = Math.max(storm, flash);
+    const soft = rgba(mix(mix(muted, ink, storm), accent, flash * 0.7), 0.6 + 0.4 * lit);
+    const strong = rgba(mix(mix(accent, ink, storm * 0.9), accent, flash), 0.9);
+    // A storm also makes the clouds bigger, thicker and less see-through.
+    const threshold = 0.54 - storm * 0.1;
+    const weight = 1 + storm * 1.6;
 
     g.clearRect(0, 0, width, height);
     g.font = '12px "JetBrains Mono", ui-monospace, monospace';
@@ -67,39 +166,86 @@
     const left = Math.max(0, Math.floor((width - radiusX) / STEP_X) * STEP_X);
     for (let y = 0; y < radiusY; y += STEP_Y) {
       for (let x = left; x < width; x += STEP_X) {
-        const dx = (width - x) / radiusX;
-        const dy = y / radiusY;
-        const distance = Math.sqrt(dx * dx + dy * dy);
+        // The sky fades out toward its edge.
+        const distance = skyDistance(x, y);
         if (distance >= 1) continue;
         // Two layers of noise, stretched sideways, make cloud shapes.
         const nx = x * 0.0065 - drift * 0.06;
         const ny = y * 0.011;
         const density = noise(nx, ny) * 0.65 + noise(nx * 2.1, ny * 2.1) * 0.35;
-        if (density < 0.54) continue;
-        const index = Math.min(RAMP.length - 1, Math.floor(((density - 0.54) / 0.28) * RAMP.length));
-        g.globalAlpha = 1 - distance;
+        if (density < threshold) continue;
+        const index = Math.min(RAMP.length - 1, Math.floor(((density - threshold) / 0.28) * RAMP.length + storm));
+        g.globalAlpha = Math.min(1, (1 - distance) * weight);
         g.fillStyle = index >= RAMP.length - 2 ? strong : soft;
         g.fillText(RAMP[index], x, y);
       }
     }
     g.globalAlpha = 1;
+    if (strike) drawBolt(g, now - strike.start, accent);
   }
 
-  function loop(now: number) {
+  function update(now: number, dt: number) {
+    if (strike && now - strike.start > STRIKE_SECONDS) {
+      strike = null;
+      charge = 0;
+    }
+    if (!strike && now - lastClick > CHARGE_HOLD_SECONDS) charge = Math.max(0, charge - dt * 0.4);
+    // The clouds darken fast and clear slowly.
+    const rate = charge > storm ? 6 : 1.2;
+    storm += (charge - storm) * Math.min(1, dt * rate);
+    flash = Math.max(0, flash - dt / 0.45);
+  }
+
+  function loop(time: number) {
     if (!canvas?.isConnected) {
       running = false;
       return;
     }
     requestAnimationFrame(loop);
-    sinceDraw += Math.min(0.1, (now - last) / 1000);
+    const now = time / 1000;
+    const dt = Math.min(0.1, now - last);
     last = now;
-    if (sinceDraw < FRAME_SECONDS) return;
-    // With reduced motion the clouds stand still. The frame is still redrawn, so a theme change shows.
-    if (!reducedMotion.matches) drift += sinceDraw;
-    sinceDraw = 0;
+    update(now, dt);
+
+    sinceTick += dt;
+    const ticked = sinceTick >= FRAME_SECONDS;
+    if (ticked) {
+      // A storm brings wind: the clouds move faster. With reduced motion they stand still.
+      if (!reducedMotion.matches) drift += sinceTick * (1 + storm * 2);
+      sinceTick = 0;
+    }
+    // During a storm the picture changes all the time, so it is drawn every frame.
+    const busy = strike !== null || flash > 0 || Math.abs(charge - storm) > 0.002;
     const g = canvas.getContext("2d");
-    if (g) draw(g);
+    if (g && (ticked || busy)) draw(g, now);
   }
+
+  /** The click point in canvas pixels, or null when the click is not on the clouds. */
+  function skyPoint(event: MouseEvent) {
+    if (!canvas?.isConnected || !radiusX) return null;
+    // Links and buttons keep working as usual.
+    if (event.target instanceof Element && event.target.closest("a, button, input, textarea, select, label")) return null;
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    return skyDistance(x, y) < 0.9 ? { x, y } : null;
+  }
+
+  document.addEventListener("click", (event) => {
+    const point = skyPoint(event);
+    if (!point || strike) return;
+    const now = performance.now() / 1000;
+    lastClick = now;
+    charge = Math.min(1, charge + 1 / CLICKS_FOR_STRIKE);
+    if (charge < 0.99) return;
+    strike = { start: now, ...makeBolt(point.x, point.y) };
+    if (!reducedMotion.matches) flash = 1;
+  });
+
+  // Quick clicks would select text on the page. On the clouds, they don't.
+  document.addEventListener("mousedown", (event) => {
+    if (event.detail > 1 && skyPoint(event)) event.preventDefault();
+  });
 
   const observer = new ResizeObserver(resize);
 
@@ -111,7 +257,7 @@
     resize();
     if (running) return;
     running = true;
-    last = performance.now();
+    last = performance.now() / 1000;
     requestAnimationFrame(loop);
   }
 
