@@ -10,8 +10,9 @@ const { title, description, logo, logoFull, url, repoURL, status } = Astro.props
   <div
     aria-hidden="true"
     class:list={[
-      "mt-0.5 grid size-11 flex-none place-items-center overflow-hidden rounded-[10px] border border-hairline",
-      logo ? "bg-white" : "bg-raised font-display text-lg text-muted",
+      "mt-0.5 grid size-11 flex-none place-items-center overflow-hidden rounded-[10px] bg-white",
+      // The tile is white in both themes, so the letter has a fixed grey (the light theme's --muted).
+      !logo && "font-display text-lg text-[rgb(90_93_99)]",
     ]}
   >
     {logo ? (

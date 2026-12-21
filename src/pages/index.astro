@@ -57,8 +57,9 @@ const statusItem = "flex items-center gap-2.5";
         {latest.map((item) => (
           <li>
             <a href={item.href} class="flex min-h-[30px] items-center gap-2.5 hover:text-accent">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" class="flex-none">
-                <path d={item.kind === "Post" ? "M5 6h14 M5 12h14 M5 18h9" : "M4 4h16v16H4z M4 20 20 4"}></path>
+              <!-- The same cloud as the site logo. The grey word after the title says what the item is. -->
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-none">
+                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
               </svg>
               <span>{item.title}</span>
               <span class="text-muted">{item.kind}</span>
