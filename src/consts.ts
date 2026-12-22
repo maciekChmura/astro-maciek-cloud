@@ -13,8 +13,18 @@ export const SITE: Site = {
 
 export const HOME: Metadata = {
   TITLE: "Home",
-  DESCRIPTION: "Hi, I'm Maciek Chmura, this is my personal page",
+  DESCRIPTION: "Maciek Chmura, AI-first builder. I build and ship software with AI agents.",
 };
+
+// The home page shows one of these at random. The first one is also on public/og.png,
+// and it is what people see without JavaScript.
+export const JOB_TITLES = [
+  "AI-first builder",
+  "AI-first developer",
+  "AI rainmaker",
+  "AI-native engineer",
+  "Agent wrangler",
+];
 
 export const BLOG: Metadata = {
   TITLE: "Blog",

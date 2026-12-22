@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import PageLayout from "@layouts/PageLayout.astro";
 import SiteNav from "@components/SiteNav.astro";
-import { SITE, HOME, SOCIALS, SOFTWARE_SECTIONS } from "@consts";
+import { SITE, HOME, JOB_TITLES, SOCIALS, SOFTWARE_SECTIONS } from "@consts";
 import { lastCommit } from "@lib/git";
 
 const posts = (await getCollection("blog"))
@@ -39,12 +39,21 @@ const statusItem = "flex items-center gap-2.5";
     </h1>
 
     <p class="animate mt-5 font-mono text-xs uppercase leading-[18px] tracking-[0.08em] text-ink-soft">
-      Software developer
+      <span id="job-title" data-titles={JSON.stringify(JOB_TITLES)}>{JOB_TITLES[0]}</span>
       {job && <><br />{job.data.role} @ {job.data.company}</>}
     </p>
+    <!-- Picks a random title on each visit. It runs here, before the text fades in, so the title does not jump. -->
+    <script is:inline data-astro-rerun>
+      (() => {
+        const el = document.getElementById("job-title");
+        if (!el) return;
+        const titles = JSON.parse(el.dataset.titles);
+        el.textContent = titles[Math.floor(Math.random() * titles.length)];
+      })();
+    </script>
 
     <p class="animate mt-7 text-pretty text-lg leading-[1.45] text-ink-soft">
-      I'm a software developer who likes to build and <a href="/software" class={bioLink}>ship stuff</a> on the internet.
+      I use AI agents to build and <a href="/software" class={bioLink}>ship stuff</a> on the internet.
       Since 2016, I've been building <a href={github} target="_blank" rel="noopener" class={bioLink}>with code</a> and
       haven't stopped since, for small startups and <a href="/work" class={bioLink}>large corporations</a>.
     </p>

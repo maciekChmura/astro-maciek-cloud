@@ -20,9 +20,9 @@ interface Props {
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-// public/og.png (1200×630) is a picture of the home page: the name, the ASCII sky and maciek.cloud.
+// public/og.png (1200×630) shows the name, a dark ASCII sky with a lightning bolt, and maciek.cloud.
 const { title, description, image = "/og.png" } = Astro.props;
-const imageAlt = "Maciek Chmura, software developer, maciek.cloud";
+const imageAlt = "Maciek Chmura, AI-first builder, maciek.cloud";
 ---
 
 <!-- Global Metadata -->
